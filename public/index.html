@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>naivechain-ts</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+         background: #0d1117; color: #c9d1d9; padding: 24px; max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  h2 { font-size: 14px; margin: 24px 0 8px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 16px; flex: 1; min-width: 140px; }
+  .card .label { font-size: 11px; color: #8b949e; text-transform: uppercase; }
+  .card .value { font-size: 20px; margin-top: 2px; }
+  .addr { font-size: 11px; word-break: break-all; color: #79c0ff; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #21262d; font-size: 13px; }
+  th { color: #8b949e; font-weight: normal; }
+  input, button { font: inherit; background: #0d1117; color: #c9d1d9;
+                  border: 1px solid #30363d; border-radius: 6px; padding: 6px 10px; }
+  input { width: 100%; margin-bottom: 8px; }
+  button { cursor: pointer; background: #21262d; }
+  button:hover { border-color: #8b949e; }
+  button.on { background: #1a4721; border-color: #2ea043; }
+  form { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+  .msg { margin-top: 8px; font-size: 12px; color: #8b949e; min-height: 18px; word-break: break-all; }
+  .hash { color: #79c0ff; }
+  details { margin-bottom: 4px; }
+  summary { cursor: pointer; padding: 6px 8px; background: #161b22; border: 1px solid #30363d; border-radius: 6px; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 6px;
+        padding: 8px; overflow-x: auto; font-size: 11px; margin-top: 4px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 300px; }
+</style>
+</head>
+<body>
+  <h1>naivechain-ts</h1>
+  <div class="addr">this node: <span id="address">…</span></div>
+
+  <div class="cards">
+    <div class="card"><div class="label">balance</div><div class="value" id="balance">…</div></div>
+    <div class="card"><div class="label">chain height</div><div class="value" id="height">…</div></div>
+    <div class="card"><div class="label">difficulty</div><div class="value" id="difficulty">…</div></div>
+    <div class="card"><div class="label">pool</div><div class="value" id="poolsize">…</div></div>
+    <div class="card"><div class="label">minting</div>
+      <div class="value"><button id="mintbtn" onclick="toggleMint()">…</button></div></div>
+  </div>
+
+  <div class="row">
+    <div>
+      <h2>send coins</h2>
+      <form onsubmit="sendTx(event)">
+        <input id="sendaddr" placeholder="receiver address (66 hex chars)" required>
+        <input id="sendamount" type="number" min="1" step="1" placeholder="amount" required>
+        <button>send</button>
+        <div class="msg" id="sendmsg"></div>
+      </form>
+    </div>
+    <div>
+      <h2>peers</h2>
+      <form onsubmit="addPeer(event)">
+        <input id="peeraddr" placeholder="ws://127.0.0.1:6002">
+        <button>connect</button>
+        <div class="msg" id="peers"></div>
+      </form>
+    </div>
+  </div>
+
+  <h2>transaction pool</h2>
+  <div id="pool">empty</div>
+
+  <h2>blocks (newest first)</h2>
+  <div id="blocks"></div>
+
+<script>
+const get = (path) => fetch(path).then((r) => r.json());
+const post = (path, body) =>
+  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' },
+                body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+
+let mintingNow = false;
+
+async function refresh() {
+  try {
+    const [bal, blocks, pool, minter, peers] = await Promise.all([
+      get('/balance'), get('/blocks'), get('/pool'), get('/minter'), get('/peers'),
+    ]);
+    document.getElementById('address').textContent = bal.address;
+    document.getElementById('balance').textContent = bal.balance;
+    document.getElementById('height').textContent = blocks.length - 1;
+    document.getElementById('difficulty').textContent = blocks[blocks.length - 1].difficulty;
+    document.getElementById('poolsize').textContent = pool.length;
+    mintingNow = minter.minting;
+    const btn = document.getElementById('mintbtn');
+    btn.textContent = mintingNow ? 'ON' : 'OFF';
+    btn.className = mintingNow ? 'on' : '';
+    document.getElementById('peers').textContent =
+      peers.length ? peers.join('\n') : 'no peers connected';
+    renderPool(pool);
+    renderBlocks(blocks);
+  } catch { /* node restarting — try again next tick */ }
+}
+
+function short(h) { return h ? h.slice(0, 12) + '…' : '(none)'; }
+
+function renderPool(pool) {
+  const el = document.getElementById('pool');
+  if (pool.length === 0) { el.textContent = 'empty'; return; }
+  el.innerHTML = '<table><tr><th>id</th><th>outputs</th></tr>' + pool.map((tx) =>
+    `<tr><td class="hash">${short(tx.id)}</td><td>` +
+    tx.txOuts.map((o) => `${o.amount} → ${short(o.address)}`).join('<br>') +
+    '</td></tr>').join('') + '</table>';
+}
+
+function renderBlocks(blocks) {
+  document.getElementById('blocks').innerHTML = blocks.slice().reverse().map((b) =>
+    `<details><summary>#${b.index} <span class="hash">${short(b.hash)}</span>` +
+    ` — ${b.data.length} tx, difficulty ${b.difficulty},` +
+    ` minter ${short(b.minterAddress)},` +
+    ` ${new Date(b.timestamp * 1000).toLocaleTimeString()}</summary>` +
+    `<pre>${JSON.stringify(b, null, 2)}</pre></details>`).join('');
+}
+
+async function toggleMint() {
+  await post(mintingNow ? '/minter/stop' : '/minter/start');
+  refresh();
+}
+
+async function sendTx(event) {
+  event.preventDefault();
+  const result = await post('/transactions', {
+    address: document.getElementById('sendaddr').value.trim(),
+    amount: Number(document.getElementById('sendamount').value),
+  });
+  document.getElementById('sendmsg').textContent =
+    result.error ? result.error : `queued tx ${short(result.id)} — it confirms when a block includes it`;
+  refresh();
+}
+
+async function addPeer(event) {
+  event.preventDefault();
+  const peer = document.getElementById('peeraddr').value.trim();
+  if (peer) await post('/peers', { peer });
+  setTimeout(refresh, 500);
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

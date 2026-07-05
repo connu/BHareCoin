@@ -1,0 +1,4 @@
+node_modules/
+dist/
+wallets/
+.DS_Store

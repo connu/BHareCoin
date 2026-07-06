@@ -1,9 +1,6 @@
-import type { Transaction, UnspentTxOut } from './transaction.ts';
-import {
-  findUnspentTxOut,
-  isValidTransactionStructure,
-  validateTransaction,
-} from './transaction.ts';
+import type { LedgerState } from './ledger.ts';
+import { validateStandaloneTransaction } from './ledger.ts';
+import type { Transaction } from './transaction.ts';
 
 // The waiting room: valid transactions that have been broadcast but not yet
 // included in a block. Every node keeps its own pool.
@@ -14,15 +11,10 @@ export class TransactionPool {
     return this.transactions;
   }
 
-  addTransaction(
-    transaction: Transaction,
-    unspentTxOuts: readonly UnspentTxOut[],
-  ): boolean {
-    if (!isValidTransactionStructure(transaction)) {
-      console.log('rejecting pool tx: malformed structure');
-      return false;
-    }
-    if (!validateTransaction(transaction, unspentTxOuts)) {
+  addTransaction(transaction: Transaction, state: LedgerState): boolean {
+    // Must be includable in the next block right now — any kind (transfer,
+    // swap, liquidity, issue), validated against the current ledger state.
+    if (!validateStandaloneTransaction(transaction, state)) {
       console.log('rejecting pool tx: failed validation');
       return false;
     }
@@ -37,14 +29,11 @@ export class TransactionPool {
     return true;
   }
 
-  // After the chain changes, drop pool txs whose inputs were spent by a block.
-  update(unspentTxOuts: readonly UnspentTxOut[]): void {
+  // After the chain changes, drop pool txs that are no longer valid against the
+  // new state — inputs spent, or (for AMM txs) prices moved out of range.
+  update(state: LedgerState): void {
     this.transactions = this.transactions.filter((transaction) =>
-      transaction.txIns.every(
-        (txIn) =>
-          findUnspentTxOut(txIn.txOutId, txIn.txOutIndex, unspentTxOuts) !==
-          undefined,
-      ),
+      validateStandaloneTransaction(transaction, state),
     );
   }
 

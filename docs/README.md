@@ -18,6 +18,8 @@ Read them in order. Each one builds on the last, exactly as the code does.
 | 6 | [Peer-to-peer networking](06-networking.md) | `p2p.ts` |
 | 7 | [The API and the explorer](07-api-and-ui.md) | `http.ts`, `public/index.html`, `main.ts` |
 | 8 | [What's broken on purpose](08-limitations-and-exercises.md) | everything |
+| 9 | [The synthetic economy](09-synthetic-economy.md) | `monetary.ts`, `economics.ts`, `simulator.ts` |
+| 10 | [Markets and AMMs](10-markets-and-amms.md) | `amm.ts`, `ledger.ts`, typed transactions |
 
 ---
 
@@ -25,18 +27,25 @@ Read them in order. Each one builds on the last, exactly as the code does.
 
 Theory sticks better when you've seen the machine run. Before lecture 1, do this.
 
-**1. Start your first node** (if you haven't):
+**1. Start the full economy demo** (if you haven't):
 
 ```sh
-MINT=1 npm run dev
+SIM=1 npm run dev
 ```
 
-Open http://127.0.0.1:3001. You are looking at a blockchain node's view of the
-world: its wallet address at the top, its balance, the chain height, the current
-difficulty, and the block list. The **minting** button shows ON — this node is
-playing the Proof-of-Stake lottery once per second. Watch the height climb and
-your balance grow by 50 with every block you mint. Expand a block: that JSON is
-the actual block, nothing hidden.
+Open http://127.0.0.1:3001. You are looking at a live synthetic economy through
+a tabbed dashboard. The node mints blocks (Proof-of-Stake lottery, once per
+second), and once its Treasury has funds it auto-seeds ten synthetic actors and
+starts an agent-based economy. Watch the **Dashboard** tab: money supply
+climbing, block time settling near target, fees flowing, transaction volume
+pulsing. Then the **Economy** tab: a Lorenz curve and Gini coefficient of wealth
+inequality, a rich list, the halving issuance schedule. The **Explorer** tab has
+the raw blocks (expand one — that JSON is the actual block, nothing hidden); the
+**God Mode** tab drives it all (minting, simulator, faucet). For a quieter start
+with no simulated economy, use `MINT=1 npm run dev` instead.
+
+Lectures 2 and 9 explain everything on these charts; don't worry if the terms
+are unfamiliar yet — just get a feel for the machine moving.
 
 **2. Start a second node in a new terminal:**
 

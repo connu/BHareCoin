@@ -1,154 +1,597 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>naivechain-ts</title>
+<title>naivechain-ts — synthetic economy</title>
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; margin: 0; }
-  body { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-         background: #0d1117; color: #c9d1d9; padding: 24px; max-width: 1000px; margin: 0 auto; }
-  h1 { font-size: 20px; margin-bottom: 4px; }
-  h2 { font-size: 14px; margin: 24px 0 8px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; }
-  .cards { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 16px; flex: 1; min-width: 140px; }
-  .card .label { font-size: 11px; color: #8b949e; text-transform: uppercase; }
-  .card .value { font-size: 20px; margin-top: 2px; }
-  .addr { font-size: 11px; word-break: break-all; color: #79c0ff; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #21262d; font-size: 13px; }
-  th { color: #8b949e; font-weight: normal; }
-  input, button { font: inherit; background: #0d1117; color: #c9d1d9;
-                  border: 1px solid #30363d; border-radius: 6px; padding: 6px 10px; }
-  input { width: 100%; margin-bottom: 8px; }
-  button { cursor: pointer; background: #21262d; }
-  button:hover { border-color: #8b949e; }
-  button.on { background: #1a4721; border-color: #2ea043; }
-  form { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
-  .msg { margin-top: 8px; font-size: 12px; color: #8b949e; min-height: 18px; word-break: break-all; }
-  .hash { color: #79c0ff; }
-  details { margin-bottom: 4px; }
-  summary { cursor: pointer; padding: 6px 8px; background: #161b22; border: 1px solid #30363d; border-radius: 6px; }
-  pre { background: #161b22; border: 1px solid #30363d; border-radius: 6px;
-        padding: 8px; overflow-x: auto; font-size: 11px; margin-top: 4px; }
-  .row { display: flex; gap: 16px; flex-wrap: wrap; }
-  .row > div { flex: 1; min-width: 300px; }
+  :root {
+    --page:#0d0d0d; --surface:#161b22; --panel:#1a1a19; --border:rgba(255,255,255,0.10);
+    --text:#ffffff; --text2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+    --s-blue:#3987e5; --s-aqua:#199e70; --s-yellow:#c98500; --s-green:#2ea043;
+    --s-red:#e66767; --s-violet:#9085e9; --s-magenta:#d55181; --s-orange:#d95926;
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --page:#f9f9f7; --surface:#ffffff; --panel:#fcfcfb; --border:rgba(11,11,11,0.10);
+      --text:#0b0b0b; --text2:#52514e; --muted:#898781; --grid:#e1e0d9; --axis:#c3c2b7;
+      --s-blue:#2a78d6; --s-aqua:#1baf7a; --s-yellow:#eda100; --s-green:#008300;
+      --s-red:#e34948; --s-violet:#4a3aa7; --s-magenta:#e87ba4; --s-orange:#eb6834;
+    }
+  }
+  * { box-sizing:border-box; margin:0; }
+  body {
+    font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--page); color:var(--text); padding:0 0 60px;
+  }
+  a { color:var(--s-blue); }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 20px; }
+  header {
+    border-bottom:1px solid var(--border); background:var(--surface);
+    position:sticky; top:0; z-index:20;
+  }
+  .head-inner { display:flex; align-items:center; gap:16px; padding:14px 0; flex-wrap:wrap; }
+  h1 { font-size:17px; font-weight:650; letter-spacing:-.2px; }
+  h1 .tag { color:var(--muted); font-weight:400; font-size:13px; }
+  .live { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); margin-left:auto; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 0 var(--good); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(12,163,12,.5)} 70%{box-shadow:0 0 0 6px rgba(12,163,12,0)} 100%{box-shadow:0 0 0 0 rgba(12,163,12,0)} }
+  nav { display:flex; gap:2px; overflow-x:auto; }
+  nav button {
+    font:inherit; font-size:13px; background:none; border:none; color:var(--muted);
+    padding:10px 14px; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;
+  }
+  nav button:hover { color:var(--text); }
+  nav button.active { color:var(--text); border-bottom-color:var(--s-blue); }
+  main { padding-top:22px; }
+  .tab { display:none; }
+  .tab.active { display:block; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:26px 0 12px; font-weight:600; }
+  h2:first-child { margin-top:0; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .tile { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .tile .k { font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
+  .tile .v { font-size:24px; font-weight:640; margin-top:3px; letter-spacing:-.5px; }
+  .tile .s { font-size:12px; color:var(--text2); margin-top:2px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:820px){ .grid2 { grid-template-columns:1fr; } }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; position:relative; }
+  .card h3 { font-size:13px; font-weight:600; margin-bottom:2px; }
+  .card .sub { font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .chart-wrap { position:relative; }
+  svg { width:100%; height:auto; display:block; }
+  .tooltip {
+    position:absolute; pointer-events:none; background:var(--panel); border:1px solid var(--border);
+    border-radius:7px; padding:6px 9px; font-size:12px; opacity:0; transition:opacity .1s;
+    box-shadow:0 4px 14px rgba(0,0,0,.25); white-space:nowrap; z-index:5;
+  }
+  .tooltip .tk { color:var(--muted); }
+  .tooltip .tv { font-weight:600; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--grid); font-size:13px; }
+  th { color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--s-blue); word-break:break-all; }
+  .copyable { cursor:pointer; }
+  .copyable:hover { text-decoration:underline; }
+  .copyable.copied { color:var(--good); text-decoration:none; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+  input,button.btn,select {
+    font:inherit; font-size:13px; background:var(--panel); color:var(--text);
+    border:1px solid var(--axis); border-radius:7px; padding:8px 11px;
+  }
+  input { width:100%; margin-bottom:9px; }
+  button.btn { cursor:pointer; }
+  button.btn:hover { border-color:var(--muted); }
+  button.btn.primary { background:var(--s-blue); border-color:var(--s-blue); color:#fff; }
+  button.btn.on { background:rgba(12,163,12,.15); border-color:var(--good); color:var(--good); }
+  button.btn.warn { background:rgba(208,59,59,.12); border-color:var(--critical); color:var(--critical); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  form { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .msg { font-size:12px; color:var(--text2); margin-top:8px; min-height:16px; word-break:break-all; }
+  details summary { cursor:pointer; padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-bottom:4px; font-size:13px; }
+  details pre { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; overflow-x:auto; font-size:11px; margin:4px 0 8px; font-family:ui-monospace,monospace; }
+  .barrow { display:flex; align-items:center; gap:10px; margin-bottom:7px; font-size:12px; }
+  .barrow .name { width:88px; flex-shrink:0; color:var(--text2); }
+  .bartrack { flex:1; background:var(--grid); border-radius:4px; height:16px; overflow:hidden; }
+  .barfill { height:100%; border-radius:4px; background:var(--s-blue); }
+  .barrow .amt { width:70px; text-align:right; font-variant-numeric:tabular-nums; color:var(--text); }
+  .legend { display:flex; gap:14px; font-size:12px; color:var(--text2); margin-top:8px; flex-wrap:wrap; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .swatch { width:11px; height:11px; border-radius:3px; display:inline-block; }
+  .note { font-size:12px; color:var(--muted); background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--warning); border-radius:0 8px 8px 0; padding:9px 12px; margin:8px 0; }
 </style>
 </head>
 <body>
-  <h1>naivechain-ts</h1>
-  <div class="addr">this node: <span id="address">…</span></div>
-
-  <div class="cards">
-    <div class="card"><div class="label">balance</div><div class="value" id="balance">…</div></div>
-    <div class="card"><div class="label">chain height</div><div class="value" id="height">…</div></div>
-    <div class="card"><div class="label">difficulty</div><div class="value" id="difficulty">…</div></div>
-    <div class="card"><div class="label">pool</div><div class="value" id="poolsize">…</div></div>
-    <div class="card"><div class="label">minting</div>
-      <div class="value"><button id="mintbtn" onclick="toggleMint()">…</button></div></div>
-  </div>
-
-  <div class="row">
-    <div>
-      <h2>send coins</h2>
-      <form onsubmit="sendTx(event)">
-        <input id="sendaddr" placeholder="receiver address (66 hex chars)" required>
-        <input id="sendamount" type="number" min="1" step="1" placeholder="amount" required>
-        <button>send</button>
-        <div class="msg" id="sendmsg"></div>
-      </form>
+<header>
+  <div class="wrap">
+    <div class="head-inner">
+      <h1>naivechain-ts <span class="tag">· synthetic economy lab</span></h1>
+      <div class="live"><span class="dot"></span><span id="livetext">live · block —</span></div>
     </div>
-    <div>
-      <h2>peers</h2>
-      <form onsubmit="addPeer(event)">
-        <input id="peeraddr" placeholder="ws://127.0.0.1:6002">
-        <button>connect</button>
-        <div class="msg" id="peers"></div>
-      </form>
-    </div>
+    <nav>
+      <button class="active" data-tab="dashboard">Dashboard</button>
+      <button data-tab="market">Market</button>
+      <button data-tab="economy">Economy</button>
+      <button data-tab="explorer">Explorer</button>
+      <button data-tab="wallet">Wallet</button>
+      <button data-tab="godmode">God Mode</button>
+    </nav>
   </div>
+</header>
+<main class="wrap">
 
-  <h2>transaction pool</h2>
-  <div id="pool">empty</div>
+  <section class="tab active" id="dashboard">
+    <div class="tiles" id="dash-tiles"></div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="card"><h3>Money supply</h3><div class="sub">Cumulative coins issued — bends at each halving toward the hard cap</div><div class="chart-wrap"><svg id="c-supply" viewBox="0 0 640 240"></svg><div class="tooltip" id="tt-supply"></div></div></div>
+      <div class="card"><h3>Block time</h3><div class="sub">Seconds between blocks · target 10s (difficulty is the thermostat)</div><div class="chart-wrap"><svg id="c-blocktime" viewBox="0 0 640 240"></svg><div class="tooltip" id="tt-blocktime"></div></div></div>
+      <div class="card"><h3>Fee revenue per block</h3><div class="sub">Coins paid to minters beyond the subsidy</div><div class="chart-wrap"><svg id="c-fees" viewBox="0 0 640 240"></svg><div class="tooltip" id="tt-fees"></div></div></div>
+      <div class="card"><h3>Transaction volume</h3><div class="sub">Value moved by ordinary transactions per block</div><div class="chart-wrap"><svg id="c-volume" viewBox="0 0 640 240"></svg><div class="tooltip" id="tt-volume"></div></div></div>
+    </div>
+  </section>
 
-  <h2>blocks (newest first)</h2>
-  <div id="blocks"></div>
+  <section class="tab" id="market">
+    <div class="note">A constant-product AMM (like Uniswap): no order book — you trade against a pool, and the price is whatever keeps reserveCOIN × reserveTOKEN constant. The synthetic arbitrageurs keep the pool price chasing a drifting fair value.</div>
+    <div id="market-empty" class="note" style="border-left-color:var(--muted);display:none">The market has not been seeded yet. In SIM mode it self-seeds once the Treasury is funded, or seed it from God Mode.</div>
+    <div class="tiles" id="market-tiles"></div>
+    <div class="card" style="margin-top:16px">
+      <h3>TOKEN price</h3><div class="sub">Pool spot price (COIN per TOKEN) vs. the arbitrageurs' fair-value target</div>
+      <div class="chart-wrap"><svg id="c-price" viewBox="0 0 640 260"></svg><div class="tooltip" id="tt-price"></div></div>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--s-blue)"></span>Pool spot price</span>
+        <span><span class="swatch" style="background:var(--muted)"></span>Fair value (reference)</span>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>Trade volume</h3><div class="sub">COIN value swapped per block</div>
+      <div class="chart-wrap"><svg id="c-tradevol" viewBox="0 0 640 200"></svg><div class="tooltip" id="tt-tradevol"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h3>Swap</h3><div class="sub">Trade against the pool (2% slippage tolerance)</div>
+        <div class="row" style="margin:10px 0">
+          <select id="swap-dir" style="flex:1">
+            <option value="COIN">COIN → TOKEN (buy TOKEN)</option>
+            <option value="TOKEN">TOKEN → COIN (sell TOKEN)</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="swap-amt" type="number" min="1" placeholder="amount in" style="margin-bottom:0">
+          <button class="btn primary" onclick="doSwap()">Swap</button>
+        </div>
+        <div class="msg" id="swap-msg"></div>
+      </div>
+      <div class="card">
+        <h3>Liquidity</h3><div class="sub">Provide or withdraw pool liquidity (earn the 0.3% fee)</div>
+        <div class="row" style="margin-top:8px">
+          <input id="lp-token" type="number" min="1" placeholder="TOKEN to deposit" style="margin-bottom:0">
+          <input id="lp-coin" type="number" min="1" placeholder="COIN (new pool only)" style="margin-bottom:0">
+          <button class="btn" onclick="addLiq()">Add</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="lp-shares" type="number" min="1" placeholder="shares to burn" style="margin-bottom:0">
+          <button class="btn" onclick="removeLiq()">Remove</button>
+        </div>
+        <div class="msg" id="lp-msg"></div>
+      </div>
+    </div>
+  </section>
 
+  <section class="tab" id="economy">
+    <div class="note">Wealth inequality is normally invisible on-chain without heavy off-chain indexing. In a synthetic world we compute it directly, live.</div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Lorenz curve &amp; Gini coefficient</h3>
+        <div class="sub" id="gini-sub">—</div>
+        <div class="chart-wrap"><svg id="c-lorenz" viewBox="0 0 640 300"></svg><div class="tooltip" id="tt-lorenz"></div></div>
+        <div class="legend">
+          <span><span class="swatch" style="background:var(--muted)"></span>Perfect equality</span>
+          <span><span class="swatch" style="background:var(--s-blue)"></span>Actual distribution</span>
+          <span><span class="swatch" style="background:var(--s-red);opacity:.35"></span>Inequality gap</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Wealth distribution</h3>
+        <div class="sub">Largest balances — the whale, exchange and retail actors</div>
+        <div id="richlist"></div>
+      </div>
+    </div>
+    <h2>Monetary policy</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Issuance schedule</h3>
+        <div class="sub">Algorithmic, halving every <span id="halve-int">50</span> blocks</div>
+        <div class="chart-wrap"><svg id="c-reward" viewBox="0 0 640 200"></svg><div class="tooltip" id="tt-reward"></div></div>
+      </div>
+      <div class="card">
+        <h3>Supply issued vs. hard cap</h3>
+        <div class="sub" id="cap-sub">—</div>
+        <div class="bartrack" style="height:22px;margin:14px 0 6px"><div class="barfill" id="cap-bar" style="background:var(--s-aqua);width:0%"></div></div>
+        <div class="tiles" style="margin-top:16px" id="econ-tiles"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>Difficulty</h3><div class="sub">Stake-weighted lottery hardness — rises as more coins participate</div>
+      <div class="chart-wrap"><svg id="c-difficulty" viewBox="0 0 640 200"></svg><div class="tooltip" id="tt-difficulty"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="explorer">
+    <h2>Transaction pool <span id="pool-count" style="color:var(--text2)"></span></h2>
+    <div id="pool">empty</div>
+    <h2>Blocks (newest first)</h2>
+    <div id="blocks"></div>
+  </section>
+
+  <section class="tab" id="wallet">
+    <div class="tiles">
+      <div class="tile"><div class="k">This node (Treasury)</div><div class="v" id="w-balance">—</div><div class="s">spendable balance</div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="k" style="font-size:11px;color:var(--muted);text-transform:uppercase">address</div><div class="mono" id="w-address" style="margin-top:4px">—</div></div>
+    <h2>Send coins</h2>
+    <form onsubmit="sendTx(event)">
+      <select id="send-actor" style="width:100%;margin-bottom:9px"><option value="">— pick a recipient, or paste an address below —</option></select>
+      <input id="send-addr" placeholder="receiver address (66 hex chars)" required>
+      <div class="row">
+        <input id="send-amt" type="number" min="1" step="1" placeholder="amount" style="margin-bottom:0" required>
+        <input id="send-fee" type="number" min="0" step="1" placeholder="fee (optional)" style="margin-bottom:0">
+        <button class="btn primary">Send</button>
+      </div>
+      <div class="msg" id="send-msg"></div>
+    </form>
+    <div class="note">Tip: pick a recipient from the dropdown, or click any shortened address anywhere in the app to copy its full form. A higher fee makes minters prefer your transaction — the fee market in miniature.</div>
+  </section>
+
+  <section class="tab" id="godmode">
+    <div class="note">These controls exist only because this is a synthetic economy. A production chain has no faucet, no god-mode actors, and no "start the economy" button — that's the point of building one you own.</div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Consensus &amp; economy engine</h3>
+        <div class="sub">Drive the Proof-of-Stake node and the agent-based economy</div>
+        <div class="row" style="margin:10px 0">
+          <button class="btn" id="mint-btn" onclick="toggleMint()">Minting: —</button>
+          <button class="btn" id="sim-btn" onclick="toggleSim()">Simulator: —</button>
+          <button class="btn" onclick="seedEconomy()">Seed economy</button>
+        </div>
+        <div class="row">
+          <label style="font-size:12px;color:var(--text2)">Simulator intensity</label>
+          <input id="intensity" type="range" min="1" max="20" style="flex:1;width:auto;margin:0">
+          <span id="intensity-val" style="font-variant-numeric:tabular-nums;width:24px">—</span>
+        </div>
+        <div class="msg" id="god-msg"></div>
+      </div>
+      <div class="card">
+        <h3>Treasury faucet &amp; mint</h3>
+        <div class="sub">Distribute treasury COIN, or mint new TOKEN (synthetic)</div>
+        <input id="faucet-addr" placeholder="address" style="margin-top:8px">
+        <div class="row">
+          <input id="faucet-amt" type="number" min="1" placeholder="COIN amount" style="margin-bottom:0">
+          <button class="btn primary" onclick="faucet()">Fund COIN</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="issue-amt" type="number" min="1" placeholder="TOKEN to mint" style="margin-bottom:0">
+          <button class="btn" onclick="issueToken()">Mint TOKEN</button>
+        </div>
+        <div class="msg" id="faucet-msg"></div>
+      </div>
+    </div>
+    <h2>Synthetic actors</h2>
+    <div class="card"><div id="actors"></div></div>
+    <h2>Peers</h2>
+    <form onsubmit="addPeer(event)">
+      <div class="row"><input id="peer-addr" placeholder="ws://127.0.0.1:6002" style="margin-bottom:0"><button class="btn">Connect</button></div>
+      <div class="msg" id="peers"></div>
+    </form>
+  </section>
+
+</main>
 <script>
-const get = (path) => fetch(path).then((r) => r.json());
-const post = (path, body) =>
-  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' },
-                body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+const $ = (id) => document.getElementById(id);
+const get = (p) => fetch(p).then((r) => r.json());
+const post = (p, b) => fetch(p, { method:'POST', headers:{'content-type':'application/json'}, body:b?JSON.stringify(b):undefined }).then((r) => r.json());
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (n) => n >= 1000 ? Math.round(n).toLocaleString() : (Number.isInteger(n) ? n : n.toFixed(2));
+const short = (h) => h ? h.slice(0,10)+'…' : '(none)';
+// A shortened address that copies its FULL form to the clipboard on click.
+const copyable = (full, text) => full
+  ? `<span class="copyable mono" data-full="${full}" title="click to copy full address">${text ?? short(full)}</span>`
+  : '(none)';
+let state = {};
 
-let mintingNow = false;
+// Click-to-copy, delegated so it works on freshly-rendered content too.
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('.copyable'); if (!el) return;
+  const full = el.dataset.full;
+  navigator.clipboard?.writeText(full).then(() => {
+    const prev = el.textContent;
+    el.textContent = 'copied ✓'; el.classList.add('copied');
+    setTimeout(() => { el.textContent = prev; el.classList.remove('copied'); }, 900);
+  }).catch(() => {});
+});
+// Choosing a recipient from the dropdown fills the address box.
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'send-actor' && e.target.value) $('send-addr').value = e.target.value;
+});
 
-async function refresh() {
-  try {
-    const [bal, blocks, pool, minter, peers] = await Promise.all([
-      get('/balance'), get('/blocks'), get('/pool'), get('/minter'), get('/peers'),
-    ]);
-    document.getElementById('address').textContent = bal.address;
-    document.getElementById('balance').textContent = bal.balance;
-    document.getElementById('height').textContent = blocks.length - 1;
-    document.getElementById('difficulty').textContent = blocks[blocks.length - 1].difficulty;
-    document.getElementById('poolsize').textContent = pool.length;
-    mintingNow = minter.minting;
-    const btn = document.getElementById('mintbtn');
-    btn.textContent = mintingNow ? 'ON' : 'OFF';
-    btn.className = mintingNow ? 'on' : '';
-    document.getElementById('peers').textContent =
-      peers.length ? peers.join('\n') : 'no peers connected';
-    renderPool(pool);
-    renderBlocks(blocks);
-  } catch { /* node restarting — try again next tick */ }
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach((x) => x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+  b.classList.add('active'); $(b.dataset.tab).classList.add('active'); render();
+});
+
+// ---------- SVG chart engine (inline, no deps) ----------
+const chartState = {};
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const pow = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / pow;
+  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+  return step * pow;
 }
-
-function short(h) { return h ? h.slice(0, 12) + '…' : '(none)'; }
-
-function renderPool(pool) {
-  const el = document.getElementById('pool');
-  if (pool.length === 0) { el.textContent = 'empty'; return; }
-  el.innerHTML = '<table><tr><th>id</th><th>outputs</th></tr>' + pool.map((tx) =>
-    `<tr><td class="hash">${short(tx.id)}</td><td>` +
-    tx.txOuts.map((o) => `${o.amount} → ${short(o.address)}`).join('<br>') +
-    '</td></tr>').join('') + '</table>';
-}
-
-function renderBlocks(blocks) {
-  document.getElementById('blocks').innerHTML = blocks.slice().reverse().map((b) =>
-    `<details><summary>#${b.index} <span class="hash">${short(b.hash)}</span>` +
-    ` — ${b.data.length} tx, difficulty ${b.difficulty},` +
-    ` minter ${short(b.minterAddress)},` +
-    ` ${new Date(b.timestamp * 1000).toLocaleTimeString()}</summary>` +
-    `<pre>${JSON.stringify(b, null, 2)}</pre></details>`).join('');
-}
-
-async function toggleMint() {
-  await post(mintingNow ? '/minter/stop' : '/minter/start');
-  refresh();
-}
-
-async function sendTx(event) {
-  event.preventDefault();
-  const result = await post('/transactions', {
-    address: document.getElementById('sendaddr').value.trim(),
-    amount: Number(document.getElementById('sendamount').value),
+function lineChart(svgId, ttId, data, opts = {}) {
+  const svg = $(svgId); if (!svg) return;
+  const W = 640, H = svg.viewBox.baseVal.height, m = { t:14, r:16, b:26, l:46 };
+  const color = opts.color || cssv('--s-blue');
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  if (!data || data.length === 0) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" fill="${cssv('--muted')}" text-anchor="middle" font-size="13">no data yet</text>`; return; }
+  const xs = data.map((d) => d.index), ys = data.map((d) => d.value);
+  const overlayYs = (opts.overlay || []).map((d) => d.value);
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const yMax = niceMax(Math.max(...ys, ...overlayYs, opts.minTop || 0)), yMin = 0;
+  const xOf = (x) => m.l + (xMax === xMin ? iw/2 : (x-xMin)/(xMax-xMin)*iw);
+  const yOf = (y) => m.t + ih - (yMax===yMin?0:(y-yMin)/(yMax-yMin)*ih);
+  const grid = cssv('--grid'), axis = cssv('--axis'), muted = cssv('--muted');
+  let g = '';
+  const ticks = 4;
+  for (let i = 0; i <= ticks; i++) {
+    const yv = yMin + (yMax-yMin)*i/ticks, yy = yOf(yv);
+    g += `<line x1="${m.l}" y1="${yy}" x2="${W-m.r}" y2="${yy}" stroke="${grid}" stroke-width="1"/>`;
+    g += `<text x="${m.l-8}" y="${yy+4}" fill="${muted}" font-size="11" text-anchor="end" style="font-variant-numeric:tabular-nums">${opts.yfmt?opts.yfmt(yv):fmt(yv)}</text>`;
+  }
+  const xticks = Math.min(6, data.length);
+  for (let i = 0; i < xticks; i++) {
+    const idx = Math.round(xMin + (xMax-xMin)*i/(xticks-1||1));
+    g += `<text x="${xOf(idx)}" y="${H-8}" fill="${muted}" font-size="11" text-anchor="middle">${idx}</text>`;
+  }
+  const step = opts.stepped;
+  let path = '';
+  data.forEach((d, i) => {
+    const x = xOf(d.index), y = yOf(d.value);
+    if (i === 0) path += `M${x},${y}`;
+    else if (step) path += `H${x}V${y}`;
+    else path += `L${x},${y}`;
   });
-  document.getElementById('sendmsg').textContent =
-    result.error ? result.error : `queued tx ${short(result.id)} — it confirms when a block includes it`;
-  refresh();
+  let area = '';
+  if (opts.area) {
+    area = `<path d="${path}${step?`H${xOf(xMax)}`:''}L${xOf(xMax)},${yOf(0)}L${xOf(xMin)},${yOf(0)}Z" fill="${color}" opacity="0.13"/>`;
+  }
+  g += area + `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+  if (opts.overlay && opts.overlay.length) {
+    let op = '';
+    opts.overlay.forEach((d, i) => { const x = xOf(d.index), y = yOf(d.value); op += (i === 0 ? `M${x},${y}` : `L${x},${y}`); });
+    g += `<path d="${op}" fill="none" stroke="${muted}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  }
+  g += `<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ih}" stroke="${axis}"/><line x1="${m.l}" y1="${m.t+ih}" x2="${W-m.r}" y2="${m.t+ih}" stroke="${axis}"/>`;
+  g += `<line id="${svgId}-cross" x1="0" y1="${m.t}" x2="0" y2="${m.t+ih}" stroke="${muted}" stroke-dasharray="3 3" opacity="0"/>`;
+  g += `<circle id="${svgId}-dot" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2" opacity="0"/>`;
+  g += `<rect id="${svgId}-hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  svg.innerHTML = g;
+  chartState[svgId] = { data, xOf, yOf, m, iw, W, H, ttId, label: opts.label || 'value', yfmt: opts.yfmt };
+  const hit = $(`${svgId}-hit`);
+  hit.onmousemove = (e) => hoverLine(svgId, e);
+  hit.onmouseleave = () => hideTip(svgId);
+}
+function hoverLine(svgId, e) {
+  const c = chartState[svgId]; if (!c) return;
+  const svg = $(svgId), r = svg.getBoundingClientRect();
+  const scale = c.W / r.width, mx = (e.clientX - r.left) * scale;
+  let best = c.data[0], bd = 1e9;
+  for (const d of c.data) { const dd = Math.abs(c.xOf(d.index)-mx); if (dd<bd){bd=dd;best=d;} }
+  const x = c.xOf(best.index), y = c.yOf(best.value);
+  const cross = $(`${svgId}-cross`), dot = $(`${svgId}-dot`);
+  cross.setAttribute('x1',x); cross.setAttribute('x2',x); cross.setAttribute('opacity','0.6');
+  dot.setAttribute('cx',x); dot.setAttribute('cy',y); dot.setAttribute('opacity','1');
+  const tt = $(c.ttId);
+  tt.innerHTML = `<span class="tk">block ${best.index}</span> · <span class="tv">${c.yfmt?c.yfmt(best.value):fmt(best.value)}</span>`;
+  const px = (x/c.W)*r.width, py = (y/c.H)*r.height;
+  tt.style.left = Math.min(Math.max(px,4), r.width-tt.offsetWidth-4)+'px';
+  tt.style.top = (py-38)+'px'; tt.style.opacity = '1';
+}
+function hideTip(svgId) {
+  const c = chartState[svgId]; if(!c) return;
+  $(`${svgId}-cross`)?.setAttribute('opacity','0'); $(`${svgId}-dot`)?.setAttribute('opacity','0');
+  $(c.ttId).style.opacity='0';
+}
+function lorenzChart(data) {
+  const svg = $('c-lorenz'); if (!svg) return;
+  const W=640,H=300,m={t:16,r:16,b:34,l:44}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const xOf=(p)=>m.l+p*iw, yOf=(w)=>m.t+ih-w*ih;
+  const grid=cssv('--grid'),axis=cssv('--axis'),muted=cssv('--muted'),blue=cssv('--s-blue'),red=cssv('--s-red');
+  let g='';
+  for(let i=0;i<=4;i++){const gv=i/4;g+=`<line x1="${m.l}" y1="${yOf(gv)}" x2="${W-m.r}" y2="${yOf(gv)}" stroke="${grid}"/>`;
+    g+=`<text x="${m.l-8}" y="${yOf(gv)+4}" fill="${muted}" font-size="11" text-anchor="end">${(gv*100)|0}%</text>`;
+    g+=`<text x="${xOf(gv)}" y="${H-10}" fill="${muted}" font-size="11" text-anchor="middle">${(gv*100)|0}%</text>`;}
+  g+=`<text x="${m.l+iw/2}" y="${H}" fill="${muted}" font-size="11" text-anchor="middle">share of holders (poorest → richest)</text>`;
+  if(data && data.length>1){
+    let lp=`M${xOf(0)},${yOf(0)}`, area=`M${xOf(0)},${yOf(0)}`;
+    data.forEach((d)=>{lp+=`L${xOf(d.population)},${yOf(d.wealth)}`;});
+    data.forEach((d)=>{area+=`L${xOf(d.population)},${yOf(d.wealth)}`;});
+    area+=`L${xOf(1)},${yOf(0)}Z`;
+    // gap between equality diagonal and lorenz curve
+    let gap=`M${xOf(0)},${yOf(0)}`;
+    data.forEach((d)=>{gap+=`L${xOf(d.population)},${yOf(d.population)}`;});
+    for(let i=data.length-1;i>=0;i--){gap+=`L${xOf(data[i].population)},${yOf(data[i].wealth)}`;}
+    gap+='Z';
+    g+=`<path d="${gap}" fill="${red}" opacity="0.16"/>`;
+    g+=`<line x1="${xOf(0)}" y1="${yOf(0)}" x2="${xOf(1)}" y2="${yOf(1)}" stroke="${muted}" stroke-dasharray="4 4" stroke-width="1.5"/>`;
+    g+=`<path d="${lp}" fill="none" stroke="${blue}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  }
+  g+=`<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ih}" stroke="${axis}"/><line x1="${m.l}" y1="${m.t+ih}" x2="${W-m.r}" y2="${m.t+ih}" stroke="${axis}"/>`;
+  svg.innerHTML=g;
 }
 
-async function addPeer(event) {
-  event.preventDefault();
-  const peer = document.getElementById('peeraddr').value.trim();
-  if (peer) await post('/peers', { peer });
-  setTimeout(refresh, 500);
+// ---------- renderers ----------
+function tile(k,v,s){ return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`; }
+
+function render() {
+  const active = document.querySelector('nav button.active').dataset.tab;
+  const e = state.econ, h = state.history;
+  if (!e) return;
+  if (active === 'dashboard') {
+    $('dash-tiles').innerHTML =
+      tile('Money supply', fmt(e.totalSupply), `of ${fmt(e.maxSupply)} cap`) +
+      tile('Chain height', e.height, `${e.holders} holders`) +
+      tile('Block reward', e.blockReward, `halves in ${e.blocksUntilHalving}`) +
+      tile('Gini', e.gini.toFixed(3), 'wealth inequality') +
+      tile('Avg block time', e.avgBlockTime.toFixed(1)+'s', 'target 10s') +
+      tile('Velocity', e.velocity.toFixed(2), 'turnover / block') +
+      tile('Issuance', e.issuancePerBlockPct.toFixed(2)+'%', 'per block') +
+      tile('Total fees', fmt(e.totalFeesCollected), `${e.totalTransactions} txs`);
+    lineChart('c-supply','tt-supply',h.supply,{area:true,label:'supply'});
+    lineChart('c-blocktime','tt-blocktime',h.blockTime,{color:cssv('--s-aqua'),minTop:12,yfmt:(v)=>v.toFixed(0)+'s'});
+    lineChart('c-fees','tt-fees',h.fees,{color:cssv('--s-yellow'),area:true});
+    lineChart('c-volume','tt-volume',h.volume,{color:cssv('--s-violet'),area:true});
+  } else if (active === 'market') {
+    renderMarket(state.market, state.marketHistory);
+  } else if (active === 'economy') {
+    $('gini-sub').innerHTML = `Gini = <b>${e.gini.toFixed(3)}</b> · 0 = perfect equality, 1 = one holder owns everything`;
+    lorenzChart(state.lorenz);
+    renderRichlist(state.rich, e.totalSupply);
+    $('halve-int').textContent = e.halvingInterval;
+    lineChart('c-reward','tt-reward',h.reward,{color:cssv('--s-green'),stepped:true,minTop:55,yfmt:(v)=>fmt(v)});
+    lineChart('c-difficulty','tt-difficulty',h.difficulty,{color:cssv('--s-red')});
+    $('cap-sub').innerHTML = `${e.supplyIssuedPct.toFixed(1)}% of the ${fmt(e.maxSupply)}-coin hard cap issued`;
+    $('cap-bar').style.width = Math.min(100,e.supplyIssuedPct)+'%';
+    $('econ-tiles').innerHTML =
+      tile('Next halving', e.blocksUntilHalving+' blk', `reward → ${Math.floor(e.blockReward/2)}`) +
+      tile('Issuance', e.issuancePerBlockPct.toFixed(2)+'%', 'per block') +
+      tile('Holders', e.holders, 'with balance');
+  } else if (active === 'explorer') {
+    renderPool(state.pool); renderBlocks(state.blocks);
+  } else if (active === 'wallet') {
+    $('w-balance').textContent = fmt(state.balance?.balance ?? 0);
+    const addr = state.balance?.address;
+    $('w-address').innerHTML = addr ? copyable(addr, addr) : '—';
+    const sel = $('send-actor');
+    if (sel && document.activeElement !== sel) {
+      const actors = state.sim?.actors || [];
+      const chosen = sel.value;
+      sel.innerHTML = '<option value="">— pick a recipient, or paste an address below —</option>' +
+        actors.map((a) => `<option value="${a.address}">${a.name} — ${fmt(a.balance)} coins</option>`).join('');
+      sel.value = chosen;
+    }
+  } else if (active === 'godmode') {
+    const mb=$('mint-btn'); mb.textContent='Minting: '+(state.minter?.minting?'ON':'OFF'); mb.className='btn '+(state.minter?.minting?'on':'');
+    const sb=$('sim-btn'); sb.textContent='Simulator: '+(state.sim?.running?'ON':'OFF'); sb.className='btn '+(state.sim?.running?'on':'');
+    if(document.activeElement!==$('intensity')){ $('intensity').value=state.sim?.intensity??3; }
+    $('intensity-val').textContent=state.sim?.intensity??'—';
+    renderActors(state.sim?.actors||[]);
+    $('peers').textContent = (state.peers&&state.peers.length)?state.peers.join('  ·  '):'no peers connected';
+  }
+}
+function renderMarket(m, hist) {
+  const seeded = m && m.totalShares > 0;
+  $('market-empty').style.display = seeded ? 'none' : 'block';
+  if (!m) { $('market-tiles').innerHTML=''; return; }
+  $('market-tiles').innerHTML =
+    tile('Spot price', seeded ? m.price.toFixed(3) : '—', 'COIN / TOKEN') +
+    tile('Fair value', m.referencePrice.toFixed(3), 'reference') +
+    tile('Pool COIN', fmt(m.reserveCoin), 'reserve') +
+    tile('Pool TOKEN', fmt(m.reserveToken), 'reserve') +
+    tile('My TOKEN', fmt(m.myToken), 'balance') +
+    tile('My LP shares', fmt(m.myShares), `${m.totalShares?((m.myShares/m.totalShares*100).toFixed(1)):0}% of pool`);
+  const price = (hist||[]).map((p)=>({index:p.index, value:p.price}));
+  const ref = seeded ? price.map((p)=>({index:p.index, value:m.referencePrice})) : [];
+  // Draw a flat reference at the current fair value across the price window.
+  lineChart('c-price','tt-price',price,{color:cssv('--s-blue'),yfmt:(v)=>v.toFixed(2),overlay:ref,minTop:Math.max(m.referencePrice*1.2,0.5)});
+  const vol = (hist||[]).map((p)=>({index:p.index, value:p.volume}));
+  lineChart('c-tradevol','tt-tradevol',vol,{color:cssv('--s-orange'),area:true});
+}
+function renderRichlist(rich, supply) {
+  if(!rich||!rich.length){ $('richlist').textContent='no holders yet'; return; }
+  const max = rich[0].balance || 1;
+  $('richlist').innerHTML = rich.slice(0,10).map((r)=>{
+    const pct = supply>0?(r.balance/supply*100):0;
+    return `<div class="barrow"><span class="name copyable" data-full="${r.address}" title="click to copy full address">${r.label||short(r.address)}</span>`+
+      `<div class="bartrack"><div class="barfill" style="width:${(r.balance/max*100)}%"></div></div>`+
+      `<span class="amt">${fmt(r.balance)}<span style="color:var(--muted)"> ${pct.toFixed(0)}%</span></span></div>`;
+  }).join('');
+}
+function renderActors(actors) {
+  if(!actors.length){ $('actors').textContent='simulator not initialised'; return; }
+  const total = actors.reduce((s,a)=>s+a.balance,0)||1;
+  $('actors').innerHTML = '<table><tr><th>Actor</th><th>Address</th><th class="num">Balance</th><th class="num">Share</th></tr>'+
+    actors.slice().sort((a,b)=>b.balance-a.balance).map((a)=>
+      `<tr><td>${a.name}</td><td>${copyable(a.address)}</td><td class="num">${fmt(a.balance)}</td><td class="num">${(a.balance/total*100).toFixed(1)}%</td></tr>`
+    ).join('')+'</table>';
+}
+function renderPool(pool) {
+  $('pool-count').textContent = pool&&pool.length?`(${pool.length} pending)`:'';
+  if(!pool||!pool.length){ $('pool').textContent='empty'; return; }
+  $('pool').innerHTML='<table><tr><th>Tx</th><th>Outputs</th></tr>'+pool.map((tx)=>
+    `<tr><td class="mono">${short(tx.id)}</td><td>${tx.txOuts.map((o)=>`${o.amount} → ${copyable(o.address)}`).join('<br>')}</td></tr>`).join('')+'</table>';
+}
+function renderBlocks(blocks) {
+  if(!blocks) return;
+  $('blocks').innerHTML = blocks.slice().reverse().slice(0,40).map((b)=>{
+    const cb=b.data[0]?.txOuts[0]?.amount||0;
+    return `<details><summary>#${b.index} · <span class="mono">${short(b.hash)}</span> · ${b.data.length} tx · reward+fees ${cb} · diff ${b.difficulty} · ${new Date(b.timestamp*1000).toLocaleTimeString()}</summary><pre>${JSON.stringify(b,null,2)}</pre></details>`;
+  }).join('');
 }
 
-refresh();
-setInterval(refresh, 2000);
+// ---------- actions ----------
+async function toggleMint(){ await post(state.minter?.minting?'/minter/stop':'/minter/start'); poll(); }
+async function toggleSim(){ await post(state.sim?.running?'/sim/stop':'/sim/start'); poll(); }
+async function seedEconomy(){ const r=await post('/sim/seed'); $('god-msg').textContent = r.funded?`funded ${r.funded} actors from treasury`:(r.error||'seed failed'); poll(); }
+$('intensity').oninput = (e)=>{ $('intensity-val').textContent=e.target.value; };
+$('intensity').onchange = async (e)=>{ await post('/sim/intensity',{intensity:Number(e.target.value)}); };
+async function faucet(){
+  const r=await post('/faucet',{address:$('faucet-addr').value.trim(),amount:Number($('faucet-amt').value)});
+  $('faucet-msg').textContent = r.error?r.error:`sent ${$('faucet-amt').value} — confirms when a block includes it`; poll();
+}
+async function issueToken(){
+  const r=await post('/token/issue',{amount:Number($('issue-amt').value)});
+  $('faucet-msg').textContent = r.error?r.error:`minted ${$('issue-amt').value} TOKEN to treasury ${short(r.id)}`; poll();
+}
+async function sendTx(e){
+  e.preventDefault();
+  const r=await post('/transactions',{address:$('send-addr').value.trim(),amount:Number($('send-amt').value),fee:Number($('send-fee').value)||0});
+  $('send-msg').textContent = r.error?r.error:`queued tx ${short(r.id)} — confirms when a block includes it`; poll();
+}
+async function addPeer(e){ e.preventDefault(); const p=$('peer-addr').value.trim(); if(p) await post('/peers',{peer:p}); setTimeout(poll,400); }
+async function doSwap(){
+  const r=await post('/swap',{assetIn:$('swap-dir').value,amountIn:Number($('swap-amt').value)});
+  $('swap-msg').textContent = r.error?r.error:`swap queued ${short(r.id)} — fills when a block includes it`; poll();
+}
+async function addLiq(){
+  const body={action:'add',amountToken:Number($('lp-token').value)};
+  if($('lp-coin').value) body.initialCoin=Number($('lp-coin').value);
+  const r=await post('/liquidity',body);
+  $('lp-msg').textContent = r.error?r.error:`liquidity added ${short(r.id)}`; poll();
+}
+async function removeLiq(){
+  const r=await post('/liquidity',{action:'remove',shares:Number($('lp-shares').value)});
+  $('lp-msg').textContent = r.error?r.error:`withdrawal queued ${short(r.id)}`; poll();
+}
+
+// ---------- polling ----------
+async function poll() {
+  try {
+    const [econ,history,rich,lorenz,sim,blocks,pool,minter,peers,balance,market,marketHistory] = await Promise.all([
+      get('/economics'),get('/history'),get('/richlist'),get('/lorenz'),get('/sim'),
+      get('/blocks'),get('/pool'),get('/minter'),get('/peers'),get('/balance'),
+      get('/market'),get('/market/history'),
+    ]);
+    state = { econ,history,rich,lorenz,sim,blocks,pool,minter,peers,balance,market,marketHistory };
+    $('livetext').textContent = `live · block ${econ.height}`;
+    render();
+  } catch {}
+}
+poll();
+setInterval(poll, 2000);
 </script>
 </body>
 </html>

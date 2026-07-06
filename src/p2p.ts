@@ -160,7 +160,7 @@ export class P2PServer {
     let added = false;
     for (const transaction of data as Transaction[]) {
       if (
-        this.pool.addTransaction(transaction, this.blockchain.getUnspentTxOuts())
+        this.pool.addTransaction(transaction, this.blockchain.getLedgerState())
       ) {
         added = true;
       }

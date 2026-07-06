@@ -16,6 +16,10 @@ typed rejection reasons, and the new limit order book.
 > localhost only. It is a laboratory: the point is to watch a whole economy —
 > money, markets, inequality — run on rules you can read.
 
+**New to Rust or blockchains?** Start with the [`docs/`](docs/00-welcome.md)
+lecture series: 15 lectures that explain the entire codebase from the ground
+up, assuming no prior knowledge of either.
+
 ## Quick start
 
 ```sh
